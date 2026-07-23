@@ -19,7 +19,7 @@ const GROUPS: Group[] = [
     { label: "3.2 Student Attendance V…", to: "/attendance" },
     { label: "4.0 Final Year Project - I" },
   ]},
-  { label: "Booking Service", icon: CalendarLock },
+  { label: "Booking Service", icon: CalendarClock },
   { label: "CFAC", icon: BookMarked },
   { label: "COE", icon: FileLock },
   { label: "Common Service", icon: Shapes },
