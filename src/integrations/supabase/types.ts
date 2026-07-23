@@ -14,16 +14,201 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      attendance: {
+        Row: {
+          course: string | null
+          created_at: string
+          date: string
+          faculty: string | null
+          hour: number
+          id: string
+          lesson: string | null
+          roll_number: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          updated_at: string
+        }
+        Insert: {
+          course?: string | null
+          created_at?: string
+          date: string
+          faculty?: string | null
+          hour: number
+          id?: string
+          lesson?: string | null
+          roll_number: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+        }
+        Update: {
+          course?: string | null
+          created_at?: string
+          date?: string
+          faculty?: string | null
+          hour?: number
+          id?: string
+          lesson?: string | null
+          roll_number?: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_roll_number_fkey"
+            columns: ["roll_number"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["roll_number"]
+          },
+        ]
+      }
+      od_dates: {
+        Row: {
+          id: string
+          od_date: string
+          od_id: string
+        }
+        Insert: {
+          id?: string
+          od_date: string
+          od_id: string
+        }
+        Update: {
+          id?: string
+          od_date?: string
+          od_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "od_dates_od_id_fkey"
+            columns: ["od_id"]
+            isOneToOne: false
+            referencedRelation: "od_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      od_requests: {
+        Row: {
+          acy: string | null
+          address: string | null
+          category: Database["public"]["Enums"]["od_category"]
+          category_detail: string | null
+          created_at: string
+          event_activity: string | null
+          id: string
+          purpose: string | null
+          roll_number: string
+          sem: string | null
+          status: Database["public"]["Enums"]["od_status"]
+          ticket: number
+          user_id: string
+        }
+        Insert: {
+          acy?: string | null
+          address?: string | null
+          category: Database["public"]["Enums"]["od_category"]
+          category_detail?: string | null
+          created_at?: string
+          event_activity?: string | null
+          id?: string
+          purpose?: string | null
+          roll_number: string
+          sem?: string | null
+          status?: Database["public"]["Enums"]["od_status"]
+          ticket: number
+          user_id: string
+        }
+        Update: {
+          acy?: string | null
+          address?: string | null
+          category?: Database["public"]["Enums"]["od_category"]
+          category_detail?: string | null
+          created_at?: string
+          event_activity?: string | null
+          id?: string
+          purpose?: string | null
+          roll_number?: string
+          sem?: string | null
+          status?: Database["public"]["Enums"]["od_status"]
+          ticket?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          department: string | null
+          email: string
+          name: string
+          photo_url: string | null
+          roll_number: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          department?: string | null
+          email: string
+          name: string
+          photo_url?: string | null
+          roll_number: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department?: string | null
+          email?: string
+          name?: string
+          photo_url?: string | null
+          roll_number?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "student"
+      attendance_status:
+        | "present"
+        | "absent"
+        | "od_internal"
+        | "od_external"
+        | "none"
+      od_category: "internal" | "external"
+      od_status: "pending" | "approved" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +335,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "student"],
+      attendance_status: [
+        "present",
+        "absent",
+        "od_internal",
+        "od_external",
+        "none",
+      ],
+      od_category: ["internal", "external"],
+      od_status: ["pending", "approved", "rejected"],
+    },
   },
 } as const
