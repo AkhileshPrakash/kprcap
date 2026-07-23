@@ -1,0 +1,173 @@
+// MySQL Prisma Schema for Production Deployment
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?  @db.VarChar(255)
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id             String         @id @default(uuid())
+  registerNumber String         @unique
+  name           String
+  email          String         @unique
+  password       String
+  roleId         String
+  role           Role           @relation(fields: [roleId], references: [id])
+  department     String         @default("ECE")
+  gender         String         @default("M")
+  profilePhoto   ProfilePhoto?
+  student        Student?
+  admin          Admin?
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model ProfilePhoto {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoUrl  String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Student {
+  id             String         @id @default(uuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  batch          String         @default("2023-2027")
+  academicYear   String         @default("2026-27")
+  semester       String         @default("Odd")
+  section        String         @default("A")
+  mentorName     String         @default("EC100 PRASAD J")
+  attendance     Attendance[]
+  odRequests     ODRequest[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Admin {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designation String   @default("HOD / Admin")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Subject {
+  id              String            @id @default(uuid())
+  code            String            @unique
+  title           String
+  facultyCode     String            @default("EC051")
+  facultyName     String            @default("SEETHALAKSHMI V")
+  totalHours      Int               @default(0)
+  presentHours    Int               @default(0)
+  absentHours     Int               @default(0)
+  odInternalHours Int               @default(0)
+  odExternalHours Int               @default(0)
+  attendanceHours AttendanceHour[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Attendance {
+  id              String            @id @default(uuid())
+  studentId       String
+  student         Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date            String
+  academicYear    String            @default("2026-27")
+  semester        String            @default("Odd")
+  overallPercent  Float             @default(100.0)
+  presentPercent  Float             @default(100.0)
+  absentPercent   Float             @default(0.0)
+  odInternalPct   Float             @default(0.0)
+  odExternalPct   Float             @default(0.0)
+  hours           AttendanceHour[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([studentId, date])
+}
+
+model AttendanceHour {
+  id           String      @id @default(uuid())
+  attendanceId String
+  attendance   Attendance  @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  hourNumber   Int
+  hourLabel    String
+  subjectId    String?
+  subject      Subject?    @relation(fields: [subjectId], references: [id])
+  subjectCode  String      @default("NA")
+  facultyName  String      @default("EC100 PRASAD J")
+  lesson       String      @default("NA")
+  status       String      @default("Present")
+  baseStatus   String      @default("Present")
+  odRequestId  String?
+  odRequest    ODRequest?  @relation(fields: [odRequestId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model ODRequest {
+  id               String           @id @default(uuid())
+  ticketNumber     Int              @unique @default(autoincrement())
+  studentId        String
+  student          Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status           String           @default("Approved")
+  academicYear     String           @default("2026-27")
+  semester         String           @default("Odd")
+  category         String           @db.Text
+  type             String           @default("External")
+  venue            String           @db.Text
+  purpose          String           @db.Text
+  activity         String           @db.Text
+  datesJson        String           @db.Text
+  totalAvailedInt  Int              @default(0)
+  totalAvailedExt  Int              @default(42)
+  attendanceHours  AttendanceHour[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String   @db.Text
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}

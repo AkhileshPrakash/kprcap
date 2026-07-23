@@ -1,0 +1,35 @@
+{
+  "name": "campus-automation-platform-backend",
+  "version": "2.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:seed": "tsx src/database/seed.ts",
+    "test": "tsx src/tests/rules.test.ts"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3",
+    "zod": "^3.24.1",
+    "helmet": "^8.0.0",
+    "@prisma/client": "^6.3.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/cors": "^2.8.17",
+    "@types/jsonwebtoken": "^9.0.8",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.13.1",
+    "typescript": "^5.7.3",
+    "tsx": "^4.19.2",
+    "prisma": "^6.3.1"
+  }
+}
