@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronDown, ChevronUp, RefreshCw, Lightbulb, Bell, Home,
-  GraduationCap, CalendarLock, BookMarked, FileLock, Shapes,
+  GraduationCap, CalendarClock, BookMarked, FileLock, Shapes,
   SlidersHorizontal, Library, Fence, FileText, UserCog, UserRound,
   Search, LogOut,
 } from "lucide-react";
