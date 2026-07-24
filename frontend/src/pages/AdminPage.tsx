@@ -121,10 +121,12 @@ export const AdminPage: React.FC = () => {
     }
   };
 
+  const [adminTargetDate, setAdminTargetDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+
   // Load Attendance
   const loadStudentAttendance = async () => {
     try {
-      const res = await api.getAttendance(targetStudentReg, '2026-07-23');
+      const res = await api.getAttendance(targetStudentReg, adminTargetDate);
       setAttendance(res.attendance);
     } catch (err) {
       console.error(err);
@@ -149,7 +151,7 @@ export const AdminPage: React.FC = () => {
 
   useEffect(() => {
     loadStudentAttendance();
-  }, [targetStudentReg]);
+  }, [targetStudentReg, adminTargetDate]);
 
   // 1. REGISTER NEW STUDENT IN DATABASE
   const handleRegisterStudent = async (e: React.FormEvent) => {
@@ -350,20 +352,32 @@ export const AdminPage: React.FC = () => {
           {/* OPEN TASK WORKSPACE: ATTENDANCE */}
           {openTask === 'attendance' && (
             <div className="space-y-4 pt-2 border-t border-gray-700/60">
-              {/* Student Selector */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-gray-300">Select Student:</label>
-                <select
-                  value={targetStudentReg}
-                  onChange={(e) => setTargetStudentReg(e.target.value)}
-                  className="w-full bg-[#1e1e1e] border border-gray-700 text-white text-xs font-bold rounded-lg p-2.5 focus:outline-none focus:border-cyan-400"
-                >
-                  {students.map((s) => (
-                    <option key={s.id} value={s.registerNumber}>
-                      {s.registerNumber} - {s.name} (Overall: {s.overallPercent}%)
-                    </option>
-                  ))}
-                </select>
+              {/* Student & Date Selector Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-300">Select Student:</label>
+                  <select
+                    value={targetStudentReg}
+                    onChange={(e) => setTargetStudentReg(e.target.value)}
+                    className="w-full bg-[#1e1e1e] border border-gray-700 text-white text-xs font-bold rounded-lg p-2.5 focus:outline-none focus:border-cyan-400"
+                  >
+                    {students.map((s) => (
+                      <option key={s.id} value={s.registerNumber}>
+                        {s.registerNumber} - {s.name} (Overall: {s.overallPercent}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-300">Select Attendance Date:</label>
+                  <input
+                    type="date"
+                    value={adminTargetDate}
+                    onChange={(e) => setAdminTargetDate(e.target.value)}
+                    className="w-full bg-[#1e1e1e] border border-gray-700 text-white text-xs font-bold rounded-lg p-2.5 focus:outline-none focus:border-cyan-400 cursor-pointer"
+                  />
+                </div>
               </div>
 
               {/* Attendance Statistics */}
@@ -479,8 +493,20 @@ export const AdminPage: React.FC = () => {
               {students.map((s) => (
                 <div key={s.id} className="bg-[#1e1e1e] border border-gray-800 p-3 rounded-lg flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-cyan-400 flex-shrink-0">
-                      <img src={s.photoUrl} alt={s.name} className="w-full h-full object-cover" />
+                    <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-cyan-400 flex-shrink-0 bg-[#262626] flex items-center justify-center relative">
+                      {s.photoUrl ? (
+                        <img
+                          src={s.photoUrl}
+                          alt={s.name}
+                          className="w-full h-full object-cover relative z-10"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      ) : null}
+                      <span className="absolute text-[9px] font-bold text-cyan-300 uppercase">
+                        {s.name ? s.name.split(' ')[0] : s.registerNumber}
+                      </span>
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-white">{s.registerNumber} - {s.name}</h4>
@@ -693,17 +719,65 @@ export const AdminPage: React.FC = () => {
                 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-emerald-400 mx-auto shadow">
                   <img src={editForm.photoUrl} alt="Preview" className="w-full h-full object-cover" />
                 </div>
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-gray-300">Change Photo URL or Select File:</label>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold text-gray-300">Upload Photo File:</label>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) {
-                        setEditForm({ ...editForm, photoUrl: URL.createObjectURL(e.target.files[0]) });
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        try {
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            const img = new Image();
+                            img.onload = () => {
+                              const canvas = document.createElement('canvas');
+                              const maxWidth = 300;
+                              const maxHeight = 300;
+                              let width = img.width;
+                              let height = img.height;
+
+                              if (width > height) {
+                                if (width > maxWidth) {
+                                  height = Math.round((height * maxWidth) / width);
+                                  width = maxWidth;
+                                }
+                              } else {
+                                if (height > maxHeight) {
+                                  width = Math.round((width * maxHeight) / height);
+                                  height = maxHeight;
+                                }
+                              }
+
+                              canvas.width = width;
+                              canvas.height = height;
+                              const ctx = canvas.getContext('2d');
+                              if (ctx) {
+                                ctx.drawImage(img, 0, 0, width, height);
+                                const compressed = canvas.toDataURL('image/jpeg', 0.85);
+                                setEditForm((prev) => ({ ...prev, photoUrl: compressed }));
+                              } else {
+                                setEditForm((prev) => ({ ...prev, photoUrl: event.target?.result as string }));
+                              }
+                            };
+                            img.src = event.target?.result as string;
+                          };
+                          reader.readAsDataURL(file);
+                        } catch (err) {
+                          console.error('File compression failed', err);
+                        }
                       }
                     }}
                     className="w-full bg-[#1e1e1e] text-gray-400 text-[10px] p-1 rounded border border-gray-700"
+                  />
+                  <label className="block text-[11px] font-bold text-gray-300 mt-2">Or Paste Photo URL:</label>
+                  <input
+                    type="text"
+                    value={editForm.photoUrl}
+                    onChange={(e) => setEditForm({ ...editForm, photoUrl: e.target.value })}
+                    placeholder="https://..."
+                    className="w-full bg-[#1e1e1e] text-white text-[11px] p-1.5 rounded border border-gray-700 focus:outline-none focus:border-cyan-400"
                   />
                 </div>
               </div>

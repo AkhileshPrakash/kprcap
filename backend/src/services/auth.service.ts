@@ -88,4 +88,19 @@ export class AuthService {
       adminInfo: user.admin,
     };
   }
+
+  static async updateProfilePhoto(userId: string, photoUrl: string) {
+    const user = await prisma.user.findFirst({
+      where: { OR: [{ id: userId }, { registerNumber: userId }] },
+    });
+    if (!user) throw new Error('User not found');
+
+    await prisma.profilePhoto.upsert({
+      where: { userId: user.id },
+      update: { photoUrl },
+      create: { userId: user.id, photoUrl },
+    });
+
+    return this.getProfile(user.id);
+  }
 }

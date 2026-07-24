@@ -28,9 +28,8 @@ export const NewODModal: React.FC<NewODModalProps> = ({
   const [activity, setActivity] = useState('Japanese training');
   const [newDateInput, setNewDateInput] = useState('2026-07-23');
   const [dates, setDates] = useState<string[]>([
-    '22-07-2026',
-    '23-07-2026',
-    '24-07-2026',
+    '2026-07-23',
+    '2026-07-24',
   ]);
 
   if (!isOpen) return null;

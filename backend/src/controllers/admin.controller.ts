@@ -110,6 +110,7 @@ export class AdminController {
         where: {
           OR: [
             { id: studentId },
+            { userId: studentId },
             { user: { registerNumber: studentId } },
             { user: { registerNumber: registerNumber } },
           ],
@@ -117,14 +118,7 @@ export class AdminController {
         include: { user: { include: { profilePhoto: true } } },
       });
 
-      if (!student) {
-        // If still not found, search by any student record
-        student = await prisma.student.findFirst({
-          include: { user: { include: { profilePhoto: true } } },
-        });
-      }
-
-      if (!student) throw new Error('Student not found');
+      if (!student) throw new Error(`Student with ID/RegNo "${studentId}" not found`);
 
       // Update User details
       await prisma.user.update({
