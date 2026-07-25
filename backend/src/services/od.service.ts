@@ -76,6 +76,15 @@ export class ODService {
     // Rule 10: Prototype automatically approves OD
     const status = 'Approved';
 
+    // Normalize dates to YYYY-MM-DD
+    const normalizedDates = data.dates.map((d) => {
+      if (d.includes('-') && d.split('-')[0].length === 2) {
+        const [day, month, year] = d.split('-');
+        return `${year}-${month}-${day}`;
+      }
+      return d;
+    });
+
     const od = await prisma.oDRequest.create({
       data: {
         studentId: student.id,
@@ -88,9 +97,9 @@ export class ODService {
         venue: data.venue,
         purpose: data.purpose,
         activity: data.activity,
-        datesJson: JSON.stringify(data.dates),
+        datesJson: JSON.stringify(normalizedDates),
         totalAvailedInt: data.type === 'Internal' ? 1 : 0,
-        totalAvailedExt: data.type === 'External' ? (lastOd?.totalAvailedExt || 42) : 0,
+        totalAvailedExt: data.type === 'External' ? (lastOd?.totalAvailedExt || 42) + normalizedDates.length : 0,
       },
     });
 
@@ -100,12 +109,42 @@ export class ODService {
     // Rule 6: Show OD Internal or OD External depending on request.
     const odStatusText = data.type === 'External' ? 'OD External' : 'OD Internal';
 
-    const attendances = await prisma.attendance.findMany({
-      where: { studentId: student.id },
-      include: { hours: true },
-    });
+    for (const targetDate of normalizedDates) {
+      let att = await prisma.attendance.findFirst({
+        where: { studentId: student.id, date: targetDate },
+        include: { hours: true },
+      });
 
-    for (const att of attendances) {
+      if (!att) {
+        // Ensure attendance record exists for the OD date
+        att = await prisma.attendance.create({
+          data: {
+            studentId: student.id,
+            date: targetDate,
+            academicYear: student.academicYear,
+            semester: student.semester,
+            overallPercent: 100.0,
+            presentPercent: 100.0,
+            absentPercent: 0.0,
+            odInternalPct: 0.0,
+            odExternalPct: 0.0,
+            hours: {
+              create: [
+                { hourNumber: 0, hourLabel: 'Mentor Hour', subjectCode: 'NA', facultyName: 'EC100 PRASAD J', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 1, hourLabel: 'Hour 1', subjectCode: 'U21EC702', facultyName: 'EC051 SEETHALAKSHMI V', lesson: 'Modulation of a LED', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 2, hourLabel: 'Hour 2', subjectCode: 'NA', facultyName: 'EC081 MURALIDHARAN J', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 3, hourLabel: 'Hour 3', subjectCode: 'NA', facultyName: 'EC081 MURALIDHARAN J', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 4, hourLabel: 'Hour 4', subjectCode: 'NA', facultyName: 'EC081 MURALIDHARAN J', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 5, hourLabel: 'Hour 5', subjectCode: 'NA', facultyName: 'EC081 MURALIDHARAN J', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 6, hourLabel: 'Hour 6', subjectCode: 'NA', facultyName: 'EC088 DR. SWAMINATHAN K', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+                { hourNumber: 7, hourLabel: 'Hour 7', subjectCode: 'NA', facultyName: 'EC088 DR. SWAMINATHAN K', lesson: 'NA', status: 'Present', baseStatus: 'Present' },
+              ],
+            },
+          },
+          include: { hours: true },
+        });
+      }
+
       for (const h of att.hours) {
         // Mentor Hour (hourNumber 0) is excluded as per Rule 3!
         if (h.hourNumber >= 1 && h.hourNumber <= 7) {

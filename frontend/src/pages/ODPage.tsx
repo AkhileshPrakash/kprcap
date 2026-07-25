@@ -165,12 +165,20 @@ export const ODPage: React.FC<ODPageProps> = ({ currentUser }) => {
               </span>
 
               <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full overflow-hidden border border-gray-600 flex-shrink-0">
-                  <img
-                    src={od.user.photoUrl || currentUser.photoUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150'}
-                    alt={od.user.name}
-                    className="w-full h-full object-cover"
-                  />
+                <div className="w-10 h-10 rounded-full overflow-hidden border border-gray-600 flex-shrink-0 bg-[#1e1e1e] flex items-center justify-center relative">
+                  {od.user.photoUrl || currentUser.photoUrl ? (
+                    <img
+                      src={od.user.photoUrl || currentUser.photoUrl}
+                      alt={od.user.name}
+                      className="w-full h-full object-cover relative z-10"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  ) : null}
+                  <span className="absolute text-[8px] font-bold text-gray-300 uppercase">
+                    {od.user.name ? od.user.name.slice(0, 2) : 'ST'}
+                  </span>
                 </div>
 
                 <div className="flex flex-col">

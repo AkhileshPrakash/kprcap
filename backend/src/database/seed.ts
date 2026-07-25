@@ -6,6 +6,14 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting database seeding...');
 
+  // Clean existing transactional data for idempotent seeding
+  await prisma.attendanceHour.deleteMany({});
+  await prisma.attendance.deleteMany({});
+  await prisma.oDRequest.deleteMany({});
+  await prisma.auditLog.deleteMany({});
+  await prisma.notification.deleteMany({});
+  await prisma.subject.deleteMany({});
+
   // 1. Roles
   const adminRole = await prisma.role.upsert({
     where: { name: 'ADMIN' },

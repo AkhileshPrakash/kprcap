@@ -10,6 +10,7 @@ const router = Router();
 // Auth Routes
 router.post('/auth/login', AuthController.login);
 router.get('/auth/profile', authenticateToken, AuthController.getProfile);
+router.put('/auth/photo', authenticateToken, AuthController.updateProfilePhoto);
 
 // Attendance Routes
 router.get('/attendance', authenticateToken, AttendanceController.getAttendance);

@@ -8,9 +8,49 @@ interface AttendancePageProps {
   currentUser: User;
 }
 
+const getTodayISO = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatDateDisplay = (dateStr: string) => {
+  try {
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    const d = new Date(year, month, day);
+    return d.toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+  } catch {
+    return dateStr;
+  }
+};
+
+const changeDateByDays = (currentDateStr: string, days: number) => {
+  try {
+    const parts = currentDateStr.split('-');
+    if (parts.length !== 3) return currentDateStr;
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+
+    const d = new Date(year, month, day + days);
+    const resYear = d.getFullYear();
+    const resMonth = String(d.getMonth() + 1).padStart(2, '0');
+    const resDay = String(d.getDate()).padStart(2, '0');
+
+    return `${resYear}-${resMonth}-${resDay}`;
+  } catch {
+    return currentDateStr;
+  }
+};
+
 export const AttendancePage: React.FC<AttendancePageProps> = ({ currentUser }) => {
-  const [selectedDate, setSelectedDate] = useState<string>('2026-07-23');
-  const [displayDateFormatted, setDisplayDateFormatted] = useState<string>('Thu, 23/07/2026');
+  const [selectedDate, setSelectedDate] = useState<string>(getTodayISO());
   const [attendance, setAttendance] = useState<AttendanceRecord | null>(null);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -20,6 +60,11 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({ currentUser }) =
     U21EC702: true,
     U21EC704: true,
   });
+
+  const todayISO = getTodayISO();
+  const isAtTodayOrFuture = selectedDate >= todayISO;
+
+  const displayDateFormatted = formatDateDisplay(selectedDate);
 
   const fetchAttendance = async () => {
     setLoading(true);
@@ -71,12 +116,20 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({ currentUser }) =
 
         {/* Student Bio */}
         <div className="flex items-center space-x-3 mb-4">
-          <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-emerald-500 flex-shrink-0 shadow">
-            <img
-              src={currentUser.photoUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150'}
-              alt={currentUser.name}
-              className="w-full h-full object-cover"
-            />
+          <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-emerald-500 flex-shrink-0 shadow bg-[#1e1e1e] flex items-center justify-center relative">
+            {currentUser.photoUrl ? (
+              <img
+                src={currentUser.photoUrl}
+                alt={currentUser.name}
+                className="w-full h-full object-cover relative z-10"
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = 'none';
+                }}
+              />
+            ) : null}
+            <span className="absolute text-[10px] font-bold text-emerald-400 uppercase">
+              {currentUser.name ? currentUser.name.split(' ')[0] : currentUser.registerNumber}
+            </span>
           </div>
           <div>
             <h3 className="text-base font-extrabold tracking-wider text-gray-900 dark:text-white">
@@ -211,40 +264,60 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({ currentUser }) =
 
         {/* Date Controls Row */}
         <div className="flex items-center gap-2">
-          {/* Date Picker Button */}
-          <div className="bg-gray-100 dark:bg-[#383838] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 flex items-center gap-2 text-xs font-bold text-gray-800 dark:text-gray-100 flex-1">
-            <CalendarIcon className="w-4 h-4 text-cyan-500" />
-            <span>{displayDateFormatted}</span>
+          {/* Interactive Date Picker Input */}
+          <div className="relative flex-1 bg-gray-100 dark:bg-[#383838] border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 flex items-center gap-2 text-xs font-bold text-gray-800 dark:text-gray-100">
+            <CalendarIcon className="w-4 h-4 text-cyan-500 flex-shrink-0" />
+            <input
+              type="date"
+              max={todayISO}
+              value={selectedDate}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val > todayISO) {
+                  setSelectedDate(todayISO);
+                } else {
+                  setSelectedDate(val);
+                }
+              }}
+              className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-100 focus:outline-none w-full cursor-pointer"
+            />
           </div>
 
+          {/* Previous Day */}
           <button
-            onClick={() => {
-              setSelectedDate('2026-07-21');
-              setDisplayDateFormatted('Tue, 21/07/2026');
-            }}
-            className="w-8 h-8 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-[#333333] hover:bg-gray-200 dark:hover:bg-[#404040] flex items-center justify-center text-gray-300"
+            onClick={() => setSelectedDate((prev) => changeDateByDays(prev, -1))}
+            className="w-8 h-8 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-[#333333] hover:bg-gray-200 dark:hover:bg-[#404040] flex items-center justify-center text-gray-700 dark:text-gray-200"
             title="Previous Day"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
+          {/* Today Button */}
           <button
-            onClick={() => {
-              setSelectedDate('2026-07-23');
-              setDisplayDateFormatted('Thu, 23/07/2026');
-            }}
-            className="px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-[#333333] hover:bg-gray-200 dark:hover:bg-[#404040] text-xs font-bold text-gray-800 dark:text-gray-100"
+            onClick={() => setSelectedDate(todayISO)}
+            className={`px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 text-xs font-bold transition-colors ${
+              selectedDate === todayISO
+                ? 'bg-cyan-600 text-white border-cyan-500'
+                : 'bg-gray-100 dark:bg-[#333333] text-gray-800 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-[#404040]'
+            }`}
           >
             Today
           </button>
 
+          {/* Next Day (Capped to Current Day Only) */}
           <button
+            disabled={isAtTodayOrFuture}
             onClick={() => {
-              setSelectedDate('2026-07-24');
-              setDisplayDateFormatted('Fri, 24/07/2026');
+              if (!isAtTodayOrFuture) {
+                setSelectedDate((prev) => changeDateByDays(prev, 1));
+              }
             }}
-            className="w-8 h-8 rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-[#333333] hover:bg-gray-200 dark:hover:bg-[#404040] flex items-center justify-center text-gray-300"
-            title="Next Day"
+            className={`w-8 h-8 rounded border flex items-center justify-center transition-colors ${
+              isAtTodayOrFuture
+                ? 'border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-[#2a2a2a] text-gray-400 dark:text-gray-600 opacity-50 cursor-not-allowed'
+                : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-[#333333] hover:bg-gray-200 dark:hover:bg-[#404040] text-gray-700 dark:text-gray-200 cursor-pointer'
+            }`}
+            title={isAtTodayOrFuture ? 'Cannot navigate past current day' : 'Next Day'}
           >
             <ChevronRight className="w-4 h-4" />
           </button>

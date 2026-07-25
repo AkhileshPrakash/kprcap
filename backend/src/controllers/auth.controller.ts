@@ -22,4 +22,15 @@ export class AuthController {
       return res.status(400).json({ error: err.message });
     }
   }
+
+  static async updateProfilePhoto(req: AuthRequest, res: Response) {
+    try {
+      const userId = req.user?.id || req.user?.registerNumber || '';
+      const { photoUrl } = req.body;
+      const updated = await AuthService.updateProfilePhoto(userId, photoUrl);
+      return res.json(updated);
+    } catch (err: any) {
+      return res.status(400).json({ error: err.message });
+    }
+  }
 }

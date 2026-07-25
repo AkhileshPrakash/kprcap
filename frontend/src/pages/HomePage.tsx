@@ -63,12 +63,20 @@ export const HomePage: React.FC<HomePageProps> = ({ currentUser }) => {
         {/* Student Profile Card */}
         <div className="flex flex-col items-center pb-2">
           {/* Avatar Circle */}
-          <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-gray-300 dark:border-gray-600 shadow-md mb-2">
-            <img
-              src={currentUser.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'}
-              alt={currentUser.name}
-              className="w-full h-full object-cover"
-            />
+          <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-gray-300 dark:border-gray-600 shadow-md mb-2 bg-[#1e1e1e] flex items-center justify-center relative">
+            {currentUser.photoUrl ? (
+              <img
+                src={currentUser.photoUrl}
+                alt={currentUser.name}
+                className="w-full h-full object-cover relative z-10"
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = 'none';
+                }}
+              />
+            ) : null}
+            <span className="absolute text-xs font-bold text-cyan-400 uppercase tracking-widest">
+              {currentUser.name ? currentUser.name.split(' ')[0] : currentUser.registerNumber}
+            </span>
           </div>
 
           <h4 className="text-sm font-bold text-gray-900 dark:text-white tracking-wider">

@@ -73,12 +73,20 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="text-sm font-semibold text-white tracking-wider">
               {currentUser.registerNumber}
             </span>
-            <div className="w-7 h-7 rounded-full overflow-hidden border border-gray-300 flex-shrink-0">
-              <img
-                src={currentUser.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-                alt={currentUser.name}
-                className="w-full h-full object-cover"
-              />
+            <div className="w-7 h-7 rounded-full overflow-hidden border border-gray-300 flex-shrink-0 bg-[#2b3e4a] flex items-center justify-center relative">
+              {currentUser.photoUrl ? (
+                <img
+                  src={currentUser.photoUrl}
+                  alt={currentUser.name}
+                  className="w-full h-full object-cover relative z-10"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              ) : null}
+              <span className="absolute text-[9px] font-bold text-white uppercase">
+                {currentUser.name ? currentUser.name.slice(0, 2) : 'ST'}
+              </span>
             </div>
           </button>
 

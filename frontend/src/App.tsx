@@ -10,8 +10,11 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ProjectPage } from './pages/ProjectPage';
 import { BonafidePage } from './pages/BonafidePage';
 import { LoginPage } from './pages/LoginPage';
+import { api } from './services/api';
 import { User } from './types';
 import { ShieldAlert } from 'lucide-react';
+
+import { GenericModulePage } from './pages/GenericModulePage';
 
 function AppContent() {
   const location = useLocation();
@@ -26,6 +29,30 @@ function AppContent() {
     return saved ? JSON.parse(saved) : null;
   });
 
+  // Re-fetch profile on mount or token change to ensure latest photoUrl & info
+  useEffect(() => {
+    if (token) {
+      api.getProfile()
+        .then((profile: any) => {
+          if (profile && profile.id) {
+            const userObj: User = {
+              id: profile.id,
+              registerNumber: profile.registerNumber,
+              name: profile.name,
+              email: profile.email,
+              role: profile.role,
+              department: profile.department,
+              gender: profile.gender,
+              photoUrl: profile.photoUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150',
+            };
+            setCurrentUser(userObj);
+            localStorage.setItem('kprcap_user', JSON.stringify(userObj));
+          }
+        })
+        .catch((err: any) => console.error('Failed to sync profile:', err));
+    }
+  }, [token]);
+
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
@@ -33,6 +60,11 @@ function AppContent() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDarkMode]);
+
+  const handleUpdateUser = (updatedUser: User) => {
+    setCurrentUser(updatedUser);
+    localStorage.setItem('kprcap_user', JSON.stringify(updatedUser));
+  };
 
   const handleLoginSuccess = (user: User, authToken: string) => {
     setCurrentUser(user);
@@ -61,6 +93,10 @@ function AppContent() {
 
   // Header Title
   const getHeaderTitle = () => {
+    if (location.pathname === '/module') {
+      const params = new URLSearchParams(location.search);
+      return params.get('title') || 'Module View';
+    }
     switch (location.pathname) {
       case '/home':
         return 'Home';
@@ -133,9 +169,10 @@ function AppContent() {
             }
           />
           
-          <Route path="/profile" element={<ProfilePage currentUser={currentUser} />} />
+          <Route path="/profile" element={<ProfilePage currentUser={currentUser} onUpdateUser={handleUpdateUser} />} />
           <Route path="/project" element={<ProjectPage />} />
           <Route path="/bonafide" element={<BonafidePage />} />
+          <Route path="/module" element={<GenericModulePage />} />
         </Routes>
       </main>
     </div>
